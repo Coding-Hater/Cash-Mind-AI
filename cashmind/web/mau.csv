@@ -1,0 +1,4 @@
+kind,party,category,amount,issued,due,paid
+in,An Bình,Bán hàng,30000000,2026-11-12,2026-12-10,2026-12-12
+in,An Bình,Bán hàng,18000000,2026-12-12,2026-12-25,
+out,Đông Nam,Nhập hàng,22000000,2026-12-14,2026-12-20,
