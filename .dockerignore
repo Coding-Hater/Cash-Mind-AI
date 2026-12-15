@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!cashmind/
+!cashmind/**
+**/__pycache__
+**/*.pyc
