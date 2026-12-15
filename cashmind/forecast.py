@@ -8,6 +8,22 @@ from .domain import Plan
 PATHS = 1500
 
 
+def timing(paths, plan):
+    """Find the first minimum-risk spend date on the same simulated paths."""
+    if not plan.cost:
+        return None
+    before_cost = paths.copy()
+    before_cost[:, plan.spend_day - 1:] += plan.cost
+    prior_shortage = np.minimum.accumulate(before_cost, axis=1) < 0
+    later_low = np.minimum.accumulate(before_cost[:, ::-1], axis=1)[:, ::-1]
+    shortage = later_low < plan.cost
+    shortage[:, 1:] |= prior_shortage[:, :-1]
+    counts = shortage.sum(axis=0)
+    best = int(counts.argmin())
+    return dict(day=best + 1, risk=round(float(counts[best] * 100 / len(paths)), 1),
+                rates=np.round(counts * 100 / len(paths), 1).tolist())
+
+
 def simulate(receipts, payments, balance, at, plan):
     rng = np.random.default_rng(SEED)
     n = plan.days
@@ -31,6 +47,7 @@ def simulate(receipts, payments, balance, at, plan):
     day = lambda idx: at + timedelta(days=idx + 1)
     return dict(
         risk=round(100 * float(shortage.mean()), 1), paths=PATHS, end=round(mean[-1]),
+        timing=timing(paths, plan),
         minimum=round(mean[lowest]), low_date=day(lowest),
         incoming=round(incoming.sum()), outgoing=int(outgoing.sum()),
         series=[dict(date=day(j), mean=round(mean[j]), low=round(p10[j]), high=round(p90[j]),

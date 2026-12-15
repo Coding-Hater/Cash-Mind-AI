@@ -43,6 +43,13 @@ class ForecastTests(TestCase):
         self.assertEqual(s["case"]["end"], 70)
         self.assertEqual(s["case"]["minimum"], -10)
 
+    def test_best_day_agrees_with_each_independent_run(self):
+        items = [item(110, 3), item(60, 2, "out"), item(10, 6)]
+        timing = self.run_plan(*items, cost=90)["case"]["timing"]
+        risks = [self.run_plan(*items, cost=90, spend_day=d)["case"]["risk"] for d in range(1,8)]
+        self.assertEqual(timing["rates"], risks)
+        self.assertEqual(timing["day"], 3)
+
     def test_reject_invalid(self):
         with self.assertRaises(ValidationError):
             Plan(days=7, spend_day=8)

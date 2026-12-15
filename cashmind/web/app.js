@@ -225,6 +225,9 @@ function forecastPage(){
 }
 function comparison(){
   const b=data.base,c=data.case||b;
+  const timing=c.timing;
+  const dateChoice=timing && timing.risk<c.risk ?
+    btn('best:'+timing.day,'Thử chi ngày '+short(addDay(account.date,timing.day))+' · rủi ro '+percent(timing.risk),'CalendarDays','soft wide'):'';
   return `<div class="blockhead"><h2>Tác động đến dòng tiền</h2>${tag('Trong '+days+' ngày','purple')}</div>
     ${table(['Chỉ số','Kế hoạch gốc','Mô phỏng'],[
       ['Rủi ro thiếu tiền',percent(b.risk),percent(c.risk)],
@@ -234,7 +237,8 @@ function comparison(){
       ['Dự kiến chi',cash(b.outgoing),cash(c.outgoing)],
       ['Số dư cuối kỳ',cash(b.end),cash(c.end)]
     ].map(([label,first,last])=>`<tr><td>${label}</td><td>${first}</td><td><b>${last}</b></td></tr>`).join(''))}
-    <div class="callout">${I('Info')}<div>Rủi ro thiếu tiền ${c.risk===b.risk?'không đổi':'tăng '+fmt(c.risk-b.risk)+' điểm phần trăm'}. Số dư cuối kỳ thay đổi ${cash(c.end-b.end)}.</div></div>`;
+    <div class="callout">${I('Info')}<div>Rủi ro thiếu tiền ${c.risk===b.risk?'không đổi':'tăng '+fmt(c.risk-b.risk)+' điểm phần trăm'}. Số dư cuối kỳ thay đổi ${cash(c.end-b.end)}.</div></div>
+    ${dateChoice}`;
 }
 function scenarioLabel(key){
   return ({cost:cash(plan.cost),spend_day:day(addDay(account.date,plan.spend_day)),haircut:percent(plan.haircut),shift:plan.shift+' ngày'})[key];
@@ -244,7 +248,7 @@ function simulator(){
     <article><div class="blockhead"><h2>Giả định</h2>${btn('reset','Đặt lại','RotateCcw','link')}</div>
     ${[['cost','Chi thêm',0,500000000,1000000],['spend_day','Ngày chi',1,days,1],['haircut','Giảm tiền thu',0,100,1],['shift','Khách trả chậm thêm',0,30,1]].map(([key,title,min,max,step])=>`<label class="slider"><span>${title}<b id="label-${key}">${scenarioLabel(key)}</b></span>
       <input type="range" data-plan="${key}" min="${min}" max="${max}" step="${step}" value="${plan[key]}"></label>`).join('')}
-    <p class="note">Các thay đổi áp dụng cho toàn bộ khoản thu đang mở. Ngày chi tính từ ngày chốt sổ. Không phát sinh giao dịch thật.</p></article>
+    <p class="note">Các thay đổi áp dụng cho toàn bộ khoản thu đang mở. Ngày chi tính từ ngày chốt sổ. So sánh mọi ngày và hiển thị ngày đầu tiên có rủi ro thấp nhất nếu tốt hơn ngày đã chọn. Chưa tính chi phí trì hoãn.</p></article>
     <article id="comparison">${comparison()}</article>
     </section><article id="scenarioChart">${chart(true)}</article>`;
 }
@@ -289,6 +293,7 @@ const field=(label,name,type='text',attrs='')=>`<label>${label}<input name="${na
 const submit=text=>`<button type="submit" class="primary wide">${text}</button>`;
 function login(register=false){
   dialog.close();
+  root.classList.remove('opened');
   root.innerHTML=`<div class="login"><article>${logo}<h1>${register?'Tạo sổ doanh nghiệp':'Đăng nhập'}</h1>
     <form id="${register?'register':'login'}" class="fields">
       ${register?field('Tên doanh nghiệp','name','text','maxlength="90"')+field('Số dư hiện tại (VND)','balance','number','value="0"'):''}
@@ -337,6 +342,7 @@ async function action(el){
     case 'prev':idx--;fillTable();break;
     case 'next':idx++;fillTable();break;
     case 'download':download();break;
+    case 'best':plan.spend_day=Number(arg);await refresh();break;
     case 'reset':plan={cost:0,spend_day:1,shift:0,haircut:0};await refresh();break;
     case 'prompt':await ask(el.textContent);break;
     case 'close':dialog.close();break;
